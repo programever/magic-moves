@@ -2,22 +2,23 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Spell Class</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<title>Thunder Shapes</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; height: 100%; background: #120a24; overflow: hidden;
-    font-family: "Cinzel", Georgia, serif; color: #fff; }
+  html, body { margin: 0; height: 100%; background: #1a3a6a; overflow: hidden;
+    font-family: "Fredoka", sans-serif; font-weight: 600; color: #fff; }
   canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }
   video { display: none; }
   .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 22px; background: rgba(18, 10, 36, .86); text-align: center; }
+    justify-content: center; gap: 22px; background: rgba(20, 60, 120, .86); text-align: center; }
   .hidden { display: none !important; }
-  h1 { font-family: "Cinzel Decorative", Georgia, serif; font-size: 72px; margin: 0; color: #f7c843;
-    text-shadow: 0 0 25px #ffb30088; }
-  #end { background: rgba(18, 10, 36, .55); gap: 10px; }
+  #mascot { position: fixed; inset: auto auto 20px 20px; width: 220px; height: 220px; pointer-events: none; }
+  h1 { font-size: 76px; font-weight: 700; margin: 0; color: #ffd629;
+    -webkit-text-stroke: 3px #2a1a00; paint-order: stroke fill; text-shadow: 0 6px 0 #2a1a00, 0 0 30px #fff27a88; }
+  #end { background: rgba(20, 60, 120, .55); gap: 10px; }
   #end h1 { font-size: 44px; }
   #trophy { display: flex; gap: 60px; }
-  .cup { position: relative; width: 170px; filter: drop-shadow(0 0 25px #ffd700);
+  .cup { position: relative; width: 170px; filter: drop-shadow(0 0 25px #ffe14d);
     animation: shine 1.2s ease-in-out infinite alternate; }
   .cup svg { width: 170px; display: block; }
   .cupface { position: absolute; left: 50%; top: 65px; transform: translate(-50%, -50%); }
@@ -27,9 +28,9 @@
   .row span { width: 220px; text-align: right; }
   button { font: inherit; font-size: 28px; padding: 12px 28px; border-radius: 40px; border: 3px solid #fff3;
     background: #ffffff14; color: #fff; cursor: pointer; }
-  button.on { background: #f7c843; border-color: #f7c843; color: #2a1600; font-weight: 800; }
-  #start, .again { font-size: 40px; padding: 18px 60px; background: #7f0909; border-color: #f7c843;
-    color: #f7e7b0; font-weight: 800; }
+  button.on { background: #ffd629; border-color: #2a1a00; color: #2a1a00; font-weight: 700; }
+  #start, .again { font-size: 40px; padding: 18px 60px; background: #ee2b2b; border-color: #fff;
+    color: #fff; font-weight: 700; box-shadow: 0 6px 0 #8a1010; }
   .help { font-size: 22px; opacity: .8; max-width: 900px; line-height: 1.5; }
   #status { position: fixed; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 26px; }
   #result { font-size: 28px; line-height: 1.5; }
@@ -39,7 +40,8 @@
 <canvas id="c"></canvas>
 
 <div id="menu" class="overlay">
-  <h1>🔮 Spell Class 🔮</h1>
+  <canvas id="mascot" width="400" height="400"></canvas>
+  <h1>⚡ Thunder Shapes ⚡</h1>
   <div class="row"><span>Players</span>
     <button data-players="1">1 player</button><button data-players="2">2 players</button></div>
   <div class="row" id="lvl0"><span id="lvl0name">Left player</span>
@@ -48,9 +50,9 @@
     <button data-side="1" data-level="easy">Easy</button><button data-side="1" data-level="hard">Hard</button></div>
   <button id="home" onclick="location.href='../../'">🏠 All games</button>
   <button id="start">Start ▶</button>
-  <div class="help">Your right hand is your magic wand ✨ Draw the spell on the blackboard!<br>
-    Go to the ⭐ star, then follow the dots. The dots turn gold. Finish the shape = the spell fires!<br>
-    Every spell = 1 point. Hard: 8 seconds per spell, fast = up to 2 bonus points.<br>
+  <div class="help">Your right hand is Pikachu's lightning ⚡ Draw the shape on the big screen!<br>
+    Go to the ⭐ star, then follow the dots. The dots turn yellow. Finish the shape = a Pikachu power!<br>
+    Every shape = 1 point. Hard: 8 seconds per shape, fast = up to 2 bonus points.<br>
     Keys: Space = start, Esc = back to menu, F = full screen, M = music on/off, H = all games</div>
 </div>
 
@@ -69,6 +71,7 @@ import { video, startTracking, track as trackPoses } from '../../shared/tracking
 import { KIDS, drawKidFace, kidImg } from '../../shared/kids.js';
 import { recStart, recStop, recCancel } from '../../shared/recorder.js';
 import { look, nextLook, drawCameraOver, setupLookMenu } from '../../shared/look.js';
+import { PIKA, loadVoice, pika, pikaHappy, sfx as pikaSfx, music, drawPikachu, drawPokeball, drawBolt, drawMeadow, CUP } from '../../shared/pika.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), ctx = canvas.getContext('2d');
@@ -88,7 +91,7 @@ addEventListener('resize', () => resize());
 
 // ---------- settings ----------
 const LEVELS = {
-  // tol = how near the wand must come to a dot (in pixels on a 900-high screen); limit = seconds per shape (0 = no limit)
+  // tol = how near the hand must come to a dot (in pixels on a 900-high screen); limit = seconds per shape (0 = no limit)
   easy: { name: 'Easy', tol: 85, limit: 0, size: 0.94 },
   hard: { name: 'Hard', tol: 52, limit: 12, size: 0.88 },
 };
@@ -97,7 +100,8 @@ const FACES = { easy: KIDS.player1, hard: KIDS.player2 }; // Easy = player 1, Ha
 const drawFace = (f, x, y, r, ring) => drawKidFace(ctx, f, x, y, r, ring);
 const COLORS = ['#ff6b5b', '#6fb4ff'];
 const settings = { players: 2, levels: ['easy', 'hard'] };
-const SPACING = 30, LOST_TIME = 2, WAND_R = 24;
+const SPACING = 30, LOST_TIME = 2, TIP_R = 24;
+const F = (w, px) => `${w} ${px}px Fredoka, sans-serif`;
 
 const markLook = setupLookMenu(); // Camera Dim / Normal / Bright row in the menu (shared/look.js)
 function refreshMenu() {
@@ -110,30 +114,30 @@ function refreshMenu() {
 document.querySelectorAll('[data-players]').forEach(b => b.onclick = () => { settings.players = +b.dataset.players; refreshMenu(); });
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { settings.levels[b.dataset.side] = b.dataset.level; refreshMenu(); });
 
-// ---------- spell shapes ----------
+// ---------- shapes (each one = a Pikachu power) ----------
 // Each shape is a path in a box from -1 to 1 (y goes down). The player draws it from the first point to the last.
 const line = (...p) => () => p.map(([x, y]) => ({ x, y }));
 const curve = (n, f) => () => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 const SHAPES = {
-  down:   { name: 'Lumos!',        fx: 'lumos',     path: line([0, -1], [0, 1]) },
-  across: { name: 'Lumos!',        fx: 'lumos',     path: line([-1, 0], [1, 0]) },
-  circle: { name: 'Protego!',      fx: 'shield',    path: curve(80, t => { const a = -Math.PI / 2 + t * Math.PI * 2; return { x: Math.cos(a), y: Math.sin(a) }; }) },
-  vee:    { name: 'Accio Broom!',  fx: 'broom',     path: line([-0.8, -0.9], [0, 0.9], [0.8, -0.9]) },
-  wave:   { name: 'Aguamenti!',    fx: 'splash',    path: curve(80, t => ({ x: -1 + 2 * t, y: -0.42 * Math.sin(t * Math.PI * 3) })) },
-  bolt:   { name: 'Thunder Spell!', fx: 'lightning', path: line([0.38, -1], [-0.32, 0.1], [0.32, -0.06], [-0.38, 1]) },
+  down:   { name: 'Flash!',        fx: 'flash',     path: line([0, -1], [0, 1]) },
+  across: { name: 'Flash!',        fx: 'flash',     path: line([-1, 0], [1, 0]) },
+  circle: { name: 'Protect!',      fx: 'shield',    path: curve(80, t => { const a = -Math.PI / 2 + t * Math.PI * 2; return { x: Math.cos(a), y: Math.sin(a) }; }) },
+  vee:    { name: 'Quick Attack!', fx: 'dash',     path: line([-0.8, -0.9], [0, 0.9], [0.8, -0.9]) },
+  wave:   { name: 'Water Gun!',    fx: 'splash',    path: curve(80, t => ({ x: -1 + 2 * t, y: -0.42 * Math.sin(t * Math.PI * 3) })) },
+  bolt:   { name: 'Thunderbolt!', fx: 'lightning', path: line([0.38, -1], [-0.32, 0.1], [0.32, -0.06], [-0.38, 1]) },
   star:   { name: 'Fireworks!',    fx: 'fireworks', path: line(...[0, 1, 2, 3, 4, 5].map(k => { const a = -Math.PI / 2 + k * Math.PI * 4 / 5; return [Math.cos(a), Math.sin(a)]; })) },
-  spiral: { name: 'Twirlio!',      fx: 'whirl',     path: curve(140, t => { const r = 0.14 + 0.86 * t, a = -Math.PI / 2 + t * Math.PI * 4.25; return { x: r * Math.cos(a), y: r * Math.sin(a) }; }) },
-  snake:  { name: 'Serpensortia!', fx: 'snake',     path: () => {
+  spiral: { name: 'Swift!',        fx: 'whirl',     path: curve(140, t => { const r = 0.14 + 0.86 * t, a = -Math.PI / 2 + t * Math.PI * 4.25; return { x: r * Math.cos(a), y: r * Math.sin(a) }; }) },
+  snake:  { name: 'Caterpie!',     fx: 'caterpie',     path: () => {
     const p = [];
     for (let i = 0; i <= 50; i++) { const a = -Math.PI / 6 - i / 50 * (Math.PI * 4 / 3); p.push({ x: 0.5 * Math.cos(a), y: -0.5 + 0.5 * Math.sin(a) }); }
     for (let i = 1; i <= 50; i++) { const a = -Math.PI / 2 + i / 50 * (Math.PI * 4 / 3); p.push({ x: 0.5 * Math.cos(a), y: 0.5 + 0.5 * Math.sin(a) }); }
     return p.map(q => ({ x: q.x * 1.2, y: q.y }));
   } },
-  heart:  { name: 'Love Charm!',   fx: 'hearts',    path: curve(120, t => { const a = t * Math.PI * 2;
+  heart:  { name: 'Charm!',        fx: 'hearts',    path: curve(120, t => { const a = t * Math.PI * 2;
     return { x: 16 * Math.sin(a) ** 3, y: -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) }; }) },
-  zigzag: { name: 'Expelliarmus!', fx: 'lightning', path: line([-1, -0.7], [-0.5, 0.7], [0, -0.7], [0.5, 0.7], [1, -0.7]) },
-  triangle: { name: 'Incendio!',   fx: 'fireworks', path: line([0, -1], [0.9, 0.75], [-0.9, 0.75], [0, -1]) },
-  infinity: { name: 'Stupefy!',    fx: 'whirl',     path: curve(120, t => { const a = t * Math.PI * 2, d = 1 + Math.sin(a) ** 2;
+  zigzag: { name: 'Thunder!',      fx: 'lightning', path: line([-1, -0.7], [-0.5, 0.7], [0, -0.7], [0.5, 0.7], [1, -0.7]) },
+  triangle: { name: 'Ember!',      fx: 'fireworks', path: line([0, -1], [0.9, 0.75], [-0.9, 0.75], [0, -1]) },
+  infinity: { name: 'Twister!',    fx: 'whirl',     path: curve(120, t => { const a = t * Math.PI * 2, d = 1 + Math.sin(a) ** 2;
     return { x: Math.cos(a) / d, y: Math.sin(a) * Math.cos(a) / d * 1.6 }; }) },
 };
 const POOLS = {
@@ -164,7 +168,7 @@ function resample(p, step) {
   return out;
 }
 
-// ---------- layout: one blackboard for each player ----------
+// ---------- layout: one big screen for each player ----------
 function boardOf(i, n) {
   const zw = W / n, x0 = i * zw;
   const bw = n === 1 ? Math.min(W * 0.68, H * 1.3) : zw * 0.8;
@@ -172,93 +176,23 @@ function boardOf(i, n) {
   return { x0: cx - bw / 2, x1: cx + bw / 2, y0: H * 0.17, y1: H * 0.9, desk: H * 0.865, zx0: x0, zx1: x0 + zw };
 }
 
-// ---------- sound ----------
+// ---------- sound (Pikachu voice + 8-bit sounds + music: shared/pika.js) ----------
 let ac;
-function tone(type, f1, f2, dur, vol, delay = 0) {
-  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.connect(g); g.connect(ac.destination);
-  o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.start(t); o.stop(t + dur + 0.02);
+function tick(x) { // little 8-bit blip, higher as the shape gets done
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = 700 + x * 900;
+  o.type = 'square'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+  g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+  o.start(t); o.stop(t + 0.09);
 }
-let noiseBuf = null;
-function noise(dur, vol, freq, kind = 'lowpass', delay = 0) {
-  if (!noiseBuf) {
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = noiseBuf; f.type = kind; f.frequency.value = freq; s.connect(f); f.connect(g); g.connect(ac.destination);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.start(t); s.stop(t + dur + 0.02);
-}
+// each power has its own fun sound
+const FX_SOUND = { flash: 'zap', lightning: 'zap', shield: 'boing', fireworks: 'pop', splash: 'whoosh', dash: 'whoosh',
+  caterpie: 'boing', hearts: 'pop', whirl: 'whoosh' };
 function sfx(kind, x = 0) {
   if (!ac) return;
-  if (kind === 'tick') tone('sine', 700 + x * 900, 700 + x * 900, 0.08, 0.06);
-  if (kind === 'spell') [784, 988, 1175, 1568, 1976].forEach((f, i) => tone('sine', f, f, 0.3, 0.2, i * 0.06));
-  if (kind === 'lightning') { noise(1.2, 0.6, 500); noise(0.25, 0.4, 3000, 'highpass'); }
-  if (kind === 'shield') tone('sine', 300, 900, 0.6, 0.2);
-  if (kind === 'fireworks') for (let i = 0; i < 3; i++) { noise(0.35, 0.35, 1200, 'lowpass', i * 0.35); tone('sine', 1500, 3000, 0.2, 0.06, i * 0.35); }
-  if (kind === 'splash') noise(0.8, 0.4, 2500, 'bandpass');
-  if (kind === 'broom') noise(0.9, 0.25, 900, 'bandpass');
-  if (kind === 'snake') { noise(1.0, 0.18, 6000, 'highpass'); tone('sine', 400, 600, 0.2, 0.1, 0.3); }
-  if (kind === 'hearts') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.4, 0.2, i * 0.12));
-  if (kind === 'whirl') tone('sine', 200, 1600, 1.0, 0.15);
-  if (kind === 'lumos') tone('triangle', 880, 1760, 0.5, 0.2);
-  if (kind === 'fizzle') { tone('sine', 500, 120, 0.5, 0.15); noise(0.4, 0.15, 800); }
-  if (kind === 'beep') tone('square', 600, 600, 0.12, 0.15);
-  if (kind === 'go') tone('square', 900, 900, 0.3, 0.15);
-  if (kind === 'end') // trumpet fanfare
-    [[523, 0, .15], [523, .18, .15], [523, .36, .15], [698, .54, .35], [880, .92, .2], [784, 1.12, .2], [1047, 1.32, .9]]
-      .forEach(([f, d, len]) => { tone('sawtooth', f, f, len, 0.12, d); tone('triangle', f, f, len, 0.25, d); });
-}
-
-// ---------- background music (made by code: a magic waltz in E minor, 3 beats per bar) ----------
-const MELODY = [76, 79, 83,  84, 83, 79,  81, 76, 72,  75, 78, 71,
-                83, 79, 76,  79, 84, 88,  84, 81, 76,  78, 75, 71];
-const ROOTS = [40, 36, 45, 47], STEP = 60 / 150;
-let musicOn = true, musicTimer = null, musicStep = 0, nextNote = 0, musicGain = null;
-const midi = m => 440 * 2 ** ((m - 69) / 12);
-function note(freq, t, dur, type, vol) {
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(musicGain);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.start(t); o.stop(t + dur + 0.02);
-}
-function playStep(i, t) {
-  const m = MELODY[i % 24], beat = i % 3, root = ROOTS[Math.floor(i / 3) % 4];
-  note(midi(m), t, 1.0, 'sine', 0.45); note(midi(m + 12), t, 0.35, 'sine', 0.15); // bell sound
-  if (beat === 0) note(midi(root), t, STEP * 2.5, 'triangle', 0.6);
-  else note(midi(root + 12 + (beat === 1 ? 7 : 12)), t, STEP * 0.8, 'triangle', 0.25);
-}
-// Real music files from Iker (shared/music/, not in git). If a file can't play, the code waltz plays instead.
-const gameSong = new Audio('../../shared/music/game.mp3'), winnerSong = new Audio('../../shared/music/winner.mp3');
-gameSong.loop = true; gameSong.volume = 0.4; winnerSong.volume = 0.7;
-let winnerTimer = null;
-function startMusic() {
-  if (!musicOn) return;
-  stopWinnerSong();
-  gameSong.currentTime = 0;
-  gameSong.play().catch(startSynth);
-}
-function stopMusic() { gameSong.pause(); stopSynth(); }
-function playWinnerSong() {
-  if (!musicOn) return;
-  winnerTimer = setTimeout(() => { winnerSong.currentTime = 0; winnerSong.play().catch(() => {}); }, 2200); // after the trumpet
-}
-function stopWinnerSong() { clearTimeout(winnerTimer); winnerSong.pause(); }
-function startSynth() {
-  if (!ac || !musicOn || musicTimer) return;
-  musicGain = ac.createGain(); musicGain.gain.value = 0.096; musicGain.connect(ac.destination);
-  musicStep = 0; nextNote = ac.currentTime + 0.05;
-  musicTimer = setInterval(() => {
-    while (nextNote < ac.currentTime + 0.12) { playStep(musicStep++, nextNote); nextNote += STEP; }
-  }, 25);
-}
-function stopSynth() {
-  if (!musicTimer) return;
-  clearInterval(musicTimer); musicTimer = null;
-  musicGain.gain.setTargetAtTime(0, ac.currentTime, 0.1);
+  if (kind === 'tick') return tick(x);
+  if (kind === 'done') return pikaSfx(ac, 'gold');
+  if (kind === 'fizzle') return pikaSfx(ac, 'bad');
+  pikaSfx(ac, FX_SOUND[kind] || kind);
 }
 
 // ---------- camera + body tracking ----------
@@ -278,7 +212,7 @@ function makeZones() {
   for (let i = 0; i < settings.players; i++) {
     const key = settings.levels[i];
     zones.push({ i, key, level: LEVELS[key], face: FACES[key], score: 0, color: COLORS[i], hands: [],
-      board: boardOf(i, settings.players), wand: null, prev: null, trail: [], fx: [], shape: null, cool: 0, lastKind: null, tickT: 0 });
+      board: boardOf(i, settings.players), tip: null, prev: null, trail: [], fx: [], shape: null, cool: 0, lastKind: null, tickT: 0 });
   }
   zones.forEach(newShape);
 }
@@ -292,7 +226,7 @@ function newShape(z) {
   z.next = 0; z.lostT = 0; z.fadeAcc = 0; z.elapsed = 0; z.timing = false; z.cool = 0;
   placeShape(z);
 }
-// put the shape on the player's blackboard, in screen pixels
+// put the shape on the player's big screen, in screen pixels
 function placeShape(z) {
   const b = z.board, sh = z.shape;
   const top = b.y0 + 55 * S, bottom = b.desk - 22 * S;
@@ -323,9 +257,9 @@ function assignHands() {
 
 function startGame() {
   if (!ac) ac = new AudioContext();
-  ac.resume();
-  recStart(canvas, ac, [gameSong, winnerSong]); // record this round (see shared/recorder.js)
-  stopMusic(); startMusic();
+  ac.resume(); loadVoice(ac);
+  recStart(canvas, ac, music.songs); // record this round (see shared/recorder.js)
+  music.stop(); music.start(ac);
   makeZones(); particles = []; texts = []; bgFor = -1;
   $('#menu').classList.add('hidden'); $('#end').classList.add('hidden');
   state = 'count'; countdown = 3.99; lastBeep = 4;
@@ -334,30 +268,19 @@ let lastBeep = 4;
 
 function endGame() {
   recStop();
-  state = 'end'; stopMusic(); sfx('end'); playWinnerSong();
+  state = 'end'; music.stop(); sfx('end'); setTimeout(() => pika('yay', { force: true }), 900); music.winner(2200);
   const best = Math.max(...zones.map(z => z.score)), winners = zones.filter(z => z.score === best);
-  $('#endTitle').textContent = zones.length === 1 ? `${zones[0].face.name}, Charms Champion!`
-    : winners.length === 2 ? 'A tie! Two champions!' : `${winners[0].face.name} wins the Charms Cup!`;
+  $('#endTitle').textContent = zones.length === 1 ? `${zones[0].face.name}, Thunder Master!`
+    : winners.length === 2 ? 'A tie! Two champions!' : `${winners[0].face.name} wins the Thunder Cup!`;
   $('#trophy').innerHTML = winners.map(z => `<div class="cup">${CUP}<div class="cupface">${faceImg(z.face, '#fff6c8')}</div></div>`).join('');
-  const lines = zones.map(z => `<span style="color:${z.color}">${faceImg(z.face, z.color)} ${z.face.name} (${z.level.name}): <b>${z.score}</b> ${z.score === 1 ? 'point' : 'points'} · ${z.spells || 0} ${z.spells === 1 ? 'spell' : 'spells'}</span>`);
+  const lines = zones.map(z => `<span style="color:${z.color}">${faceImg(z.face, z.color)} ${z.face.name} (${z.level.name}): <b>${z.score}</b> ${z.score === 1 ? 'point' : 'points'} · ${z.shapes || 0} ${z.shapes === 1 ? 'shape' : 'shapes'}</span>`);
   $('#result').innerHTML = lines.join('<br>');
   $('#end').classList.remove('hidden');
 }
-const CUP = `<svg viewBox="0 0 200 240"><defs><linearGradient id="gold" x1="0" x2="1">
-  <stop offset="0" stop-color="#8a5a00"/><stop offset=".35" stop-color="#fff1b0"/><stop offset=".6" stop-color="#f5c542"/>
-  <stop offset="1" stop-color="#8a5a00"/></linearGradient></defs>
-  <path d="M48 35 C5 35 5 105 62 112" fill="none" stroke="url(#gold)" stroke-width="12"/>
-  <path d="M152 35 C195 35 195 105 138 112" fill="none" stroke="url(#gold)" stroke-width="12"/>
-  <path d="M38 20 H162 C162 105 132 135 100 140 C68 135 38 105 38 20Z" fill="url(#gold)"/>
-  <rect x="90" y="138" width="20" height="38" fill="url(#gold)"/>
-  <path d="M62 176 H138 L150 202 H50Z" fill="url(#gold)"/>
-  <rect x="36" y="202" width="128" height="30" rx="5" fill="#7f0909" stroke="#f5c542" stroke-width="3"/>
-  <text x="100" y="223" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="800" font-size="17"
-    fill="#f7e7b0">⚡ CHAMPION ⚡</text></svg>`;
 const faceImg = kidImg;
 function toMenu() {
   recCancel();
-  state = 'menu'; zones = []; stopMusic(); stopWinnerSong(); bgFor = -1;
+  state = 'menu'; zones = []; music.stop(); music.stopWinner(); bgFor = -1;
   $('#end').classList.add('hidden'); $('#menu').classList.remove('hidden');
 }
 
@@ -369,7 +292,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') toMenu();
   if (e.code === 'KeyH') location.href = '../../';
   if (e.code === 'KeyC') { const l = nextLook(); markLook && markLook(); status('📷 Camera: ' + l.name); setTimeout(() => status(''), 1500); }
-  if (e.code === 'KeyM') { musicOn = !musicOn; if (musicOn && (state === 'play' || state === 'count')) startMusic(); else { stopMusic(); stopWinnerSong(); } }
+  if (e.code === 'KeyM') music.toggle();
   if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 });
 addEventListener('mousemove', e => mouse = { x: e.clientX, y: e.clientY });
@@ -390,15 +313,17 @@ function advance(z, s, tol) {
   return moved;
 }
 
-function castSpell(z) {
+function finishShape(z) {
   const sh = z.shape, def = SHAPES[sh.kind];
-  sh.done = true; z.cool = 1.7; z.spells = (z.spells || 0) + 1;
+  sh.done = true; z.cool = 1.7; z.shapes = (z.shapes || 0) + 1;
   let pts = 1;
   if (z.level.limit) pts += z.elapsed < 5 ? 2 : z.elapsed < 8 ? 1 : 0; // speed bonus on Hard
   z.score += pts;
-  sfx('spell'); sfx(def.fx);
+  sfx('done'); sfx(def.fx);
+  if (pts >= 3) pika('pikachu', { force: true }); else pikaHappy();
+  z.mood = 'wow'; z.moodT = 1.5;
   z.fx.push({ kind: def.fx, t: 0, cx: sh.cx, cy: sh.cy, half: sh.half, pts: sh.pts, items: [], zone: z });
-  texts.push({ x: sh.cx, y: sh.cy - sh.half * 0.3, t: def.name, life: 1.6, col: '#fff1b0', size: 46 });
+  texts.push({ x: sh.cx, y: sh.cy - sh.half * 0.3, t: def.name, life: 1.6, col: '#fff27a', size: 46 });
   texts.push({ x: sh.cx, y: sh.cy + sh.half * 0.25, t: '+' + pts, life: 1.2, col: '#ffd84a', size: 70 });
   for (let k = 0; k < 30; k++) {
     const p = sh.pts[Math.floor(rand(0, sh.pts.length))], a = rand(0, 6.28), v = rand(60, 260) * S;
@@ -408,8 +333,9 @@ function castSpell(z) {
 
 function fizzle(z) {
   const sh = z.shape;
-  sh.fizzled = true; z.cool = 1.3; sfx('fizzle');
-  texts.push({ x: sh.cx, y: sh.cy, t: 'Fizzle! New spell…', life: 1.4, col: '#c8c8d8', size: 40 });
+  sh.fizzled = true; z.cool = 1.3; sfx('fizzle'); pika('sad', { force: true });
+  z.mood = 'sad'; z.moodT = 1.3;
+  texts.push({ x: sh.cx, y: sh.cy, t: 'Oops! New shape…', life: 1.4, col: '#c8c8d8', size: 40 });
   for (let k = 0; k < 24; k++) {
     const p = sh.pts[Math.floor(rand(0, sh.pts.length))];
     particles.push({ x: p.x, y: p.y, vx: rand(-40, 40) * S, vy: rand(-90, -30) * S, life: 1.0, col: '#9a9aae', r: rand(6, 14), g: -20 });
@@ -417,22 +343,23 @@ function fizzle(z) {
 }
 
 function updateZone(z, dt) {
-  // the wand = the hand nearest to the next dot, smoothed a little against camera shake
+  z.moodT = Math.max(0, (z.moodT || 0) - dt);
+  // the tip = the hand nearest to the next dot, smoothed a little against camera shake
   const sh = z.shape, target = sh ? sh.pts[Math.min(z.next, sh.pts.length - 1)] : null;
   let h = null;
   for (const c of z.hands) if (!h || (target && dist(c, target) < dist(h, target))) h = c;
-  z.prev = z.wand;
-  if (!h) z.wand = null;
-  else if (!z.wand || dist(z.wand, h) > 300 * S || h === mouse) z.wand = { x: h.x, y: h.y };
-  else { const k = 1 - Math.exp(-dt * 30); z.wand = { x: z.wand.x + (h.x - z.wand.x) * k, y: z.wand.y + (h.y - z.wand.y) * k }; }
+  z.prev = z.tip;
+  if (!h) z.tip = null;
+  else if (!z.tip || dist(z.tip, h) > 300 * S || h === mouse) z.tip = { x: h.x, y: h.y };
+  else { const k = 1 - Math.exp(-dt * 30); z.tip = { x: z.tip.x + (h.x - z.tip.x) * k, y: z.tip.y + (h.y - z.tip.y) * k }; }
 
   const now = performance.now() / 1000;
-  if (z.wand) z.trail.push({ x: z.wand.x, y: z.wand.y, t: now });
+  if (z.tip) z.trail.push({ x: z.tip.x, y: z.tip.y, t: now });
   else if (z.trail.length) z.trail.push(null); // break in the trail
   while (z.trail.length && (!z.trail[0] || now - z.trail[0].t > 0.6)) z.trail.shift();
-  if (z.wand && Math.random() < 0.5)
-    particles.push({ x: z.wand.x + rand(-6, 6) * S, y: z.wand.y + rand(-6, 6) * S, vx: rand(-40, 40) * S, vy: rand(-40, 20) * S,
-      life: 0.45, col: Math.random() < 0.5 ? '#fff1b0' : z.color, r: rand(2, 4) });
+  if (z.tip && Math.random() < 0.5)
+    particles.push({ x: z.tip.x + rand(-6, 6) * S, y: z.tip.y + rand(-6, 6) * S, vx: rand(-40, 40) * S, vy: rand(-40, 20) * S,
+      life: 0.45, col: Math.random() < 0.6 ? '#fff27a' : z.color, r: rand(2, 4) });
 
   for (const f of z.fx) f.t += dt;
   z.fx = z.fx.filter(f => f.t < FX_DUR[f.kind]);
@@ -443,22 +370,22 @@ function updateZone(z, dt) {
   if (z.cool > 0) { z.cool -= dt; if (z.cool <= 0 && state === 'play') newShape(z); }
   else if (state === 'play') {
     const tol = z.level.tol * S, n = sh.pts.length, before = z.next;
-    if (z.wand) { // check the whole move since the last frame, so a fast wand does not jump over dots
-      const a = z.prev && dist(z.prev, z.wand) < 300 * S ? z.prev : z.wand;
-      const steps = Math.max(1, Math.ceil(dist(a, z.wand) / (tol * 0.4)));
+    if (z.tip) { // check the whole move since the last frame, so a fast hand does not jump over dots
+      const a = z.prev && dist(z.prev, z.tip) < 300 * S ? z.prev : z.tip;
+      const steps = Math.max(1, Math.ceil(dist(a, z.tip) / (tol * 0.4)));
       for (let s = 1; s <= steps; s++)
-        advance(z, { x: a.x + (z.wand.x - a.x) * s / steps, y: a.y + (z.wand.y - a.y) * s / steps }, tol);
+        advance(z, { x: a.x + (z.tip.x - a.x) * s / steps, y: a.y + (z.tip.y - a.y) * s / steps }, tol);
     }
     if (z.next > before) {
       z.lostT = 0;
       if (before === 0) { z.timing = true; z.elapsed = 0; }
       z.tickT -= dt;
       if (z.tickT <= 0) { sfx('tick', z.next / n); z.tickT = 0.06; }
-      if (z.next >= n) { castSpell(z); return; }
+      if (z.next >= n) { finishShape(z); return; }
     } else z.tickT = 0;
     if (z.next > 0) { // lost the path? after 2 seconds the gold dots fade back one by one (never minus points)
       let near = false;
-      if (z.wand) for (let k = Math.max(0, z.next - 5); k <= Math.min(n - 1, z.next); k++) if (dist(z.wand, sh.pts[k]) < tol * 2.2) near = true;
+      if (z.tip) for (let k = Math.max(0, z.next - 5); k <= Math.min(n - 1, z.next); k++) if (dist(z.tip, sh.pts[k]) < tol * 2.2) near = true;
       if (near) { z.lostT = 0; z.fadeAcc = 0; }
       else {
         z.lostT += dt;
@@ -480,8 +407,8 @@ function updateZone(z, dt) {
   }
 }
 
-// ---------- spell effects ----------
-const FX_DUR = { lumos: 1.4, shield: 1.6, fireworks: 2.0, splash: 1.8, broom: 2.0, snake: 2.4, hearts: 2.2, whirl: 1.8, lightning: 1.2 };
+// ---------- power effects ----------
+const FX_DUR = { flash: 1.4, shield: 1.6, fireworks: 2.0, splash: 1.8, dash: 2.0, caterpie: 2.4, hearts: 2.2, whirl: 1.8, lightning: 1.2 };
 const FIRE_COLS = ['#ff5b5b', '#ffd84a', '#6fe0ff', '#b98cff', '#7dff8a', '#ff9de0'];
 function burst(x, y, n, col, speed, life = 1, g = 120) {
   for (let k = 0; k < n; k++) {
@@ -504,15 +431,15 @@ function updateFx(f) {
     f[at] = true;
     burst(rand(b.x0 + 60 * S, b.x1 - 60 * S), rand(b.y0 + 40 * S, f.cy), 34, null, 320, 1.1, 80);
   }
-  if (f.kind === 'broom') {
-    const pos = broomPos(f);
-    if (Math.random() < 0.8) particles.push({ x: pos.x - 70 * S, y: pos.y + rand(-8, 8) * S, vx: rand(-60, -20) * S, vy: rand(-20, 30) * S,
+  if (f.kind === 'dash') { // yellow sparks behind the running Pikachu
+    const pos = dashPos(f);
+    if (Math.random() < 0.8) particles.push({ x: pos.x - 60 * S, y: pos.y + rand(0, 60) * S, vx: rand(-60, -20) * S, vy: rand(-20, 30) * S,
       life: 0.7, col: Math.random() < 0.5 ? '#ffd84a' : '#fff6c8', r: rand(2, 5), g: 40 });
   }
 }
-function broomPos(f) {
-  const z = f.zone, b = z.board, k = f.t / FX_DUR.broom;
-  return { x: b.x0 - 120 * S + (b.x1 - b.x0 + 240 * S) * k, y: f.cy + f.half * 0.6 - f.half * 1.3 * k + Math.sin(f.t * 9) * 10 * S };
+function dashPos(f) { // Pikachu runs across the screen, hopping
+  const z = f.zone, b = z.board, k = f.t / FX_DUR.dash;
+  return { x: b.x0 - 80 * S + (b.x1 - b.x0 + 160 * S) * k, y: f.cy + f.half * 0.2 - Math.abs(Math.sin(f.t * 9)) * 40 * S };
 }
 function heartPath(x, y, s) {
   ctx.beginPath(); ctx.moveTo(x, y + s * 0.35);
@@ -523,7 +450,7 @@ function heartPath(x, y, s) {
 function drawFx(f) {
   const z = f.zone, b = z.board, t = f.t, d = FX_DUR[f.kind], fade = clamp((d - t) / 0.5);
   ctx.save(); ctx.beginPath(); ctx.rect(b.zx0, 0, b.zx1 - b.zx0, H); ctx.clip();
-  if (f.kind === 'lumos') { // bright beam of light along the line
+  if (f.kind === 'flash') { // bright beam of light along the line
     const a = clamp(1 - t / d);
     ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255,250,200,${0.35 * a})`; ctx.lineWidth = 60 * S;
     ctx.beginPath(); f.pts.forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke();
@@ -552,26 +479,26 @@ function drawFx(f) {
     for (let x = b.x0; x <= b.x1 + 1; x += 16 * S) ctx.lineTo(x, base - h + Math.sin(x / (40 * S) + t * 8) * 14 * S);
     ctx.stroke();
   }
-  if (f.kind === 'broom') { // a broom flies across the board
-    const p = broomPos(f);
-    ctx.translate(p.x, p.y); ctx.rotate(-0.35); ctx.scale(S, S);
-    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 10; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(110, 0); ctx.stroke();
-    ctx.fillStyle = '#d9a441'; ctx.beginPath(); ctx.moveTo(-55, -6); ctx.lineTo(-130, -26); ctx.lineTo(-138, 0); ctx.lineTo(-130, 26); ctx.lineTo(-55, 6); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#a8761f'; ctx.lineWidth = 2;
-    for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(-58, k * 2); ctx.lineTo(-132, k * 10); ctx.stroke(); }
-    ctx.fillStyle = '#7f0909'; ctx.fillRect(-62, -9, 10, 18);
+  if (f.kind === 'dash') { // Quick Attack: Pikachu runs across the screen
+    const p = dashPos(f);
+    drawPikachu(ctx, p.x, p.y, 70 * S, { mood: 'wow', flip: true, t: f.t * 3 });
   }
-  if (f.kind === 'snake') { // a cute green snake slithers across
+  if (f.kind === 'caterpie') { // a cute green Caterpie crawls across
     const k = t / d, headX = b.x0 - 80 * S + (b.x1 - b.x0 + 260 * S) * k, baseY = f.cy + f.half * 0.55;
     const yAt = x => baseY + Math.sin(x / (45 * S) - t * 8) * 22 * S;
     for (let i = 16; i >= 0; i--) {
       const x = headX - i * 17 * S, r = (16 - i * 0.6) * S;
-      ctx.fillStyle = i % 2 ? '#4fbf5a' : '#69d873'; ctx.beginPath(); ctx.arc(x, yAt(x), r, 0, 7); ctx.fill();
+      ctx.fillStyle = i % 2 ? '#6fcf4f' : '#8be36a'; ctx.beginPath(); ctx.arc(x, yAt(x), r, 0, 7); ctx.fill();
+      if (i % 3 === 1) { ctx.fillStyle = '#ffe14d'; ctx.beginPath(); ctx.arc(x, yAt(x) - r * 0.2, r * 0.3, 0, 7); ctx.fill(); }
     }
     const hy = yAt(headX);
-    ctx.fillStyle = '#69d873'; ctx.beginPath(); ctx.ellipse(headX + 10 * S, hy, 24 * S, 19 * S, 0, 0, 7); ctx.fill();
-    if (Math.sin(t * 14) > 0) { ctx.strokeStyle = '#ff4f7a'; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.moveTo(headX + 32 * S, hy + 4 * S); ctx.lineTo(headX + 46 * S, hy + 4 * S); ctx.lineTo(headX + 52 * S, hy); ctx.moveTo(headX + 46 * S, hy + 4 * S); ctx.lineTo(headX + 52 * S, hy + 9 * S); ctx.stroke(); }
+    // red antenna on top of the head, wiggling
+    const wig = Math.sin(t * 10) * 4 * S;
+    ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 5 * S; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(headX + 6 * S, hy - 16 * S); ctx.lineTo(headX + 2 * S + wig, hy - 34 * S);
+    ctx.moveTo(headX + 2 * S + wig, hy - 34 * S); ctx.lineTo(headX - 8 * S + wig, hy - 42 * S);
+    ctx.moveTo(headX + 2 * S + wig, hy - 34 * S); ctx.lineTo(headX + 12 * S + wig, hy - 44 * S); ctx.stroke();
+    ctx.fillStyle = '#8be36a'; ctx.beginPath(); ctx.ellipse(headX + 10 * S, hy, 24 * S, 19 * S, 0, 0, 7); ctx.fill();
     for (const ey of [-7, 7]) {
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(headX + 16 * S, hy + ey * S - 3 * S, 6 * S, 0, 7); ctx.fill();
       ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(headX + 18 * S, hy + ey * S - 3 * S, 3 * S, 0, 7); ctx.fill();
@@ -582,12 +509,12 @@ function drawFx(f) {
     ctx.globalAlpha = fade; ctx.fillStyle = h.col;
     heartPath(h.x + Math.sin(t * 3 + h.p) * 20 * S, h.y - h.vy * t, h.s * (0.6 + 0.4 * clamp(t * 3))); ctx.fill();
   }
-  if (f.kind === 'whirl') { // magic whirl: arms of sparkles spinning out
+  if (f.kind === 'whirl') { // Swift / Twister: arms of sparkles spinning out
     const R = f.half * 1.2 * clamp(t / 0.8);
     ctx.globalAlpha = fade;
     for (let arm = 0; arm < 5; arm++) for (let j = 1; j <= 14; j++) {
       const r = j / 14 * R, a = t * 6 + arm * 1.2566 + j * 0.32;
-      ctx.fillStyle = j % 2 ? '#c89bff' : '#7fe7ff';
+      ctx.fillStyle = j % 2 ? '#ffe14d' : '#ffffff';
       ctx.beginPath(); ctx.arc(f.cx + Math.cos(a) * r, f.cy + Math.sin(a) * r, (2 + j * 0.45) * S, 0, 7); ctx.fill();
     }
   }
@@ -624,127 +551,103 @@ function update(dt) {
   for (const z of zones) updateZone(z, dt);
   if (state === 'end' && Math.random() < 0.6) // golden confetti for the champion
     particles.push({ x: rand(0, W), y: -10, vx: rand(-40, 40) * S, vy: rand(50, 150) * S, life: 3,
-      col: ['#f7c843', '#fff1b0', '#ff6b5b', '#ffffff'][Math.floor(rand(0, 4))], r: rand(3, 7), g: 20 });
+      col: ['#ffd629', '#fff27a', '#ee2b2b', '#ffffff'][Math.floor(rand(0, 4))], r: rand(3, 7), g: 20 });
   for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g ?? 500) * S * dt; p.life -= dt; }
   particles = particles.filter(p => p.life > 0);
   for (const t of texts) { t.y -= 50 * S * dt; t.life -= dt; }
   texts = texts.filter(t => t.life > 0);
 }
 
-// ---------- background: the Charms classroom (drawn once into a picture, then reused every frame) ----------
+// ---------- background: a sunny meadow with one big screen per player (drawn once into a picture, then reused) ----------
 const bg = document.createElement('canvas'), bctx = bg.getContext('2d');
 let bgFor = -1;
+function rrect(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
 function buildBg(n) {
   const d = devicePixelRatio || 1, c = bctx;
   bg.width = W * d; bg.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
-  // stone wall
-  const wall = c.createLinearGradient(0, 0, 0, H);
-  wall.addColorStop(0, '#2b2140'); wall.addColorStop(1, '#3a2a2a');
-  c.fillStyle = wall; c.fillRect(0, 0, W, H);
-  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2;
-  const bh = 46 * S, bw = 110 * S;
-  for (let row = 0, y = 0; y < H; row++, y += bh) {
-    c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
-    for (let x = (row % 2) * bw / 2; x < W; x += bw) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + bh); c.stroke(); }
-  }
+  c.fillStyle = '#d8f2ff'; c.fillRect(0, 0, W, H);
+  drawMeadow(c, W, H, 1);
   const boards = Array.from({ length: n }, (_, i) => boardOf(i, n));
-  // tall arched windows with moonlight, in the spaces between the boards
+  // round trees with red berries, in the spaces between the screens
   const gaps = [[0, boards[0].x0]];
   for (let i = 1; i < n; i++) gaps.push([boards[i - 1].x1, boards[i].x0]);
   gaps.push([boards[n - 1].x1, W]);
-  gaps.forEach(([a, b], gi) => {
-    const ww = Math.min((b - a) * 0.62, 170 * S); if (ww < 30 * S) return;
-    const cx = (a + b) / 2, top = H * 0.06, bot = H * 0.7;
-    // light shaft on the wall and floor
-    c.fillStyle = 'rgba(190,210,255,.06)';
-    c.beginPath(); c.moveTo(cx - ww / 2, top + ww / 2); c.lineTo(cx + ww / 2, top + ww / 2); c.lineTo(cx + ww * 1.6, H); c.lineTo(cx + ww * 0.1, H); c.closePath(); c.fill();
-    const arch = () => { c.beginPath(); c.moveTo(cx - ww / 2, bot); c.lineTo(cx - ww / 2, top + ww / 2); c.arc(cx, top + ww / 2, ww / 2, Math.PI, 0); c.lineTo(cx + ww / 2, bot); c.closePath(); };
-    c.save(); arch(); c.clip();
-    const sky = c.createLinearGradient(0, top, 0, bot);
-    sky.addColorStop(0, '#16224a'); sky.addColorStop(1, '#2f4a80');
-    c.fillStyle = sky; c.fillRect(cx - ww, top, ww * 2, bot - top);
-    if (gi === 0 || gi === gaps.length - 1) { // the moon
-      const mx = cx + ww * 0.12, my = top + ww * 0.65, mr = ww * 0.24;
-      c.fillStyle = 'rgba(255,248,220,.18)'; c.beginPath(); c.arc(mx, my, mr * 2, 0, 7); c.fill();
-      c.fillStyle = '#fff6d8'; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
-    }
-    c.fillStyle = '#fff';
-    for (let k = 0; k < 10; k++) { c.globalAlpha = rand(0.3, 0.9); c.fillRect(cx + rand(-0.5, 0.5) * ww, rand(top, bot), 2, 2); }
-    c.globalAlpha = 1; c.restore();
-    c.strokeStyle = '#1a1226'; c.lineWidth = 5 * S;
-    c.beginPath(); c.moveTo(cx, top); c.lineTo(cx, bot); c.moveTo(cx - ww / 2, (top + bot) / 2); c.lineTo(cx + ww / 2, (top + bot) / 2); c.stroke();
-    c.strokeStyle = '#5a4630'; c.lineWidth = 9 * S; arch(); c.stroke();
+  gaps.forEach(([a, b]) => {
+    const tw = Math.min((b - a) * 0.8, 170 * S); if (tw < 30 * S) return;
+    const cx = (a + b) / 2, base = H * 0.87, top = H * 0.38;
+    c.fillStyle = '#9a6332'; c.fillRect(cx - tw * 0.1, top + tw * 0.4, tw * 0.2, base - top - tw * 0.4);
+    c.fillStyle = '#3fae4a';
+    for (const [dx, dy, r] of [[0, 0, .5], [-.3, .3, .38], [.3, .3, .38], [0, .45, .4]]) { c.beginPath(); c.arc(cx + dx * tw, top + dy * tw, r * tw, 0, 7); c.fill(); }
+    c.fillStyle = '#5ccc5a'; c.beginPath(); c.arc(cx - tw * .12, top - tw * .1, tw * .25, 0, 7); c.fill();
+    c.fillStyle = '#ff4a5a';
+    for (const [dx, dy] of [[-.25, .1], [.2, .05], [.05, .4], [-.35, .45], [.35, .42]]) { c.beginPath(); c.arc(cx + dx * tw, top + dy * tw, tw * .06, 0, 7); c.fill(); }
   });
-  // blackboards
+  // the big screens: red frame (like a Pokédex) with a dark blue screen, so the yellow dots shine
   boards.forEach(b => {
-    c.fillStyle = '#5b3a1e'; c.fillRect(b.x0 - 16 * S, b.y0 - 16 * S, b.x1 - b.x0 + 32 * S, b.y1 - b.y0 + 32 * S);
-    c.strokeStyle = '#3b2410'; c.lineWidth = 3 * S; c.strokeRect(b.x0 - 16 * S, b.y0 - 16 * S, b.x1 - b.x0 + 32 * S, b.y1 - b.y0 + 32 * S);
+    const fw = 16 * S;
+    rrect(c, b.x0 - fw, b.y0 - fw, b.x1 - b.x0 + fw * 2, b.y1 - b.y0 + fw * 2, 22 * S);
+    c.fillStyle = '#e8312f'; c.fill(); c.lineWidth = 4 * S; c.strokeStyle = '#7a1010'; c.stroke();
     const g = c.createLinearGradient(b.x0, b.y0, b.x1, b.y1);
-    g.addColorStop(0, '#22362c'); g.addColorStop(1, '#1a2a23');
-    c.fillStyle = g; c.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-    for (let k = 0; k < 7; k++) { // old chalk smudges
-      c.fillStyle = 'rgba(255,255,255,.035)';
-      c.beginPath(); c.ellipse(rand(b.x0, b.x1), rand(b.y0, b.y1), rand(40, 120) * S, rand(15, 40) * S, rand(-0.5, 0.5), 0, 7); c.fill();
-    }
-    chalkDoodles(c, b);
+    g.addColorStop(0, '#1d3a63'); g.addColorStop(1, '#122743');
+    rrect(c, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 10 * S); c.fillStyle = g; c.fill();
+    // little lights on the frame: big blue lens + red, yellow, green dots
+    const lx = b.x0 + 14 * S, ly = b.y0 - fw * 0.5;
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(lx, ly, 15 * S, 0, 7); c.fill();
+    c.fillStyle = '#3fb4ff'; c.beginPath(); c.arc(lx, ly, 11 * S, 0, 7); c.fill();
+    c.fillStyle = '#bfe8ff'; c.beginPath(); c.arc(lx - 4 * S, ly - 4 * S, 4 * S, 0, 7); c.fill();
+    ['#ff6b6b', '#ffd629', '#6fe06a'].forEach((col, k) => { c.fillStyle = col; c.beginPath(); c.arc(lx + (32 + k * 18) * S, ly, 5 * S, 0, 7); c.fill(); });
+    screenDoodles(c, b);
   });
-  // wooden desks at the bottom
+  // grass at the bottom, with flowers, Poké Balls and berries (kept away from the timer in the middle)
   const top = H * 0.865;
-  const desk = c.createLinearGradient(0, top, 0, H);
-  desk.addColorStop(0, '#8a5a2e'); desk.addColorStop(0.12, '#6b4322'); desk.addColorStop(1, '#3d2410');
-  c.fillStyle = desk; c.fillRect(0, top, W, H - top);
-  c.fillStyle = '#a8743f'; c.fillRect(0, top, W, 6 * S);
-  c.strokeStyle = 'rgba(40,20,5,.35)'; c.lineWidth = 2;
-  for (let k = 0; k < 6; k++) { const y = top + (12 + k * 14) * S; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= W; x += 40) c.lineTo(x, y + Math.sin(x / 90 + k) * 3 * S); c.stroke(); }
-  for (let x = W / 6; x < W; x += W / 3) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 3, top + 6 * S, 6, H - top); }
-  // things on the desks: books, ink pot with a quill, candles (kept away from the timer in the middle)
+  const grass = c.createLinearGradient(0, top, 0, H);
+  grass.addColorStop(0, '#7fdc5e'); grass.addColorStop(1, '#3f9c3a');
+  c.fillStyle = grass; c.beginPath(); c.moveTo(0, H);
+  for (let x = 0; x <= W; x += W / 50) c.lineTo(x, top + Math.sin(x / (30 * S)) * 4 * S);
+  c.lineTo(W, H); c.fill();
+  c.strokeStyle = '#4fae3c'; c.lineWidth = 3 * S;
+  for (let x = 10 * S; x < W; x += 26 * S) { const y = top + rand(14, 100) * S; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 4 * S, y - 10 * S); c.moveTo(x, y); c.lineTo(x + 5 * S, y - 9 * S); c.stroke(); }
   const things = n === 1 ? [0.06, 0.16, 0.84, 0.94] : [0.04, 0.14, 0.36, 0.64, 0.86, 0.96];
   things.forEach((fx, k) => {
-    const x = fx * W, y = top + 4 * S;
-    if (k % 3 === 0) { // books
-      [['#7f0909', 64], ['#1f4f8f', 56], ['#2e6b3a', 60]].forEach(([col, w], j) => {
-        c.fillStyle = col; c.fillRect(x - w * S / 2 + j * 4 * S, y - (j + 1) * 13 * S, w * S, 12 * S);
-        c.fillStyle = '#e8d9a8'; c.fillRect(x + w * S / 2 + j * 4 * S - 5 * S, y - (j + 1) * 13 * S + 2 * S, 4 * S, 8 * S);
-      });
-    } else if (k % 3 === 1) { // ink pot + quill
-      c.fillStyle = '#141428'; c.beginPath(); c.ellipse(x, y - 12 * S, 15 * S, 13 * S, 0, 0, 7); c.fill();
-      c.fillRect(x - 7 * S, y - 32 * S, 14 * S, 10 * S);
-      c.strokeStyle = '#f2ece0'; c.lineWidth = 3 * S; c.beginPath(); c.moveTo(x, y - 30 * S); c.quadraticCurveTo(x + 18 * S, y - 60 * S, x + 30 * S, y - 85 * S); c.stroke();
-      c.fillStyle = '#f2ece0'; c.beginPath(); c.ellipse(x + 22 * S, y - 66 * S, 6 * S, 22 * S, 0.5, 0, 7); c.fill();
-    } else { // candle
-      c.fillStyle = '#f3e9c8'; c.fillRect(x - 8 * S, y - 46 * S, 16 * S, 46 * S);
-      c.fillStyle = 'rgba(255,200,90,.18)'; c.beginPath(); c.arc(x, y - 56 * S, 34 * S, 0, 7); c.fill();
-      c.fillStyle = '#ffb030'; c.beginPath(); c.ellipse(x, y - 56 * S, 6 * S, 12 * S, 0, 0, 7); c.fill();
-      c.fillStyle = '#fff3b0'; c.beginPath(); c.ellipse(x, y - 54 * S, 3 * S, 6 * S, 0, 0, 7); c.fill();
+    const x = fx * W, y = top + 40 * S;
+    if (k % 3 === 0) drawPokeball(c, x, y, 20 * S, { spin: -0.3 });
+    else if (k % 3 === 1) { // flowers
+      for (const [dx, col] of [[-16, '#ff8fc8'], [0, '#fff'], [16, '#ffd629']]) {
+        const fx2 = x + dx * S, fy = y + (dx ? 4 : -6) * S;
+        c.fillStyle = col; for (let q = 0; q < 5; q++) { const a = q * 1.2566; c.beginPath(); c.arc(fx2 + Math.cos(a) * 6 * S, fy + Math.sin(a) * 6 * S, 5 * S, 0, 7); c.fill(); }
+        c.fillStyle = '#ffb020'; c.beginPath(); c.arc(fx2, fy, 4 * S, 0, 7); c.fill();
+      }
+    } else { // berries (blue Oran berry + pink Pecha berry)
+      c.fillStyle = '#3f7fff'; c.beginPath(); c.arc(x - 12 * S, y, 13 * S, 0, 7); c.fill();
+      c.fillStyle = '#ff9ac8'; c.beginPath(); c.arc(x + 12 * S, y + 2 * S, 12 * S, 0, 7); c.fill();
+      c.fillStyle = '#3fae4a'; c.beginPath(); c.ellipse(x - 12 * S, y - 14 * S, 7 * S, 4 * S, -0.5, 0, 7); c.ellipse(x + 12 * S, y - 11 * S, 7 * S, 4 * S, 0.5, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x - 16 * S, y - 4 * S, 4 * S, 0, 7); c.fill();
     }
   });
   bgFor = n;
 }
-// small chalk drawings in the corners of a blackboard (faint, so they don't look like the spell)
-function chalkDoodles(c, b) {
-  c.save(); c.strokeStyle = 'rgba(255,255,255,.22)'; c.fillStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2.5 * S; c.lineCap = 'round';
+// small faint drawings in the corners of a screen (faint, so they don't look like the shape)
+function screenDoodles(c, b) {
+  c.save(); c.globalAlpha = 0.22; c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineWidth = 2.5 * S; c.lineCap = 'round';
   const L = b.x0 + 26 * S, R = b.x1 - 26 * S, T = b.y0 + 24 * S, B = b.desk - 20 * S;
-  c.font = `italic ${22 * S}px Georgia, serif`; c.textBaseline = 'top';
-  c.textAlign = 'left'; c.fillText('Charms', L, T);
-  c.textAlign = 'right'; c.fillText('Swish & flick!', R, T);
-  // wand with sparkles (bottom left)
-  c.beginPath(); c.moveTo(L, B); c.lineTo(L + 60 * S, B - 40 * S); c.stroke();
-  for (const [dx, dy] of [[75, -55], [88, -38], [70, -72]]) { const x = L + dx * S, y = B + dy * S; c.beginPath(); c.moveTo(x - 6 * S, y); c.lineTo(x + 6 * S, y); c.moveTo(x, y - 6 * S); c.lineTo(x, y + 6 * S); c.stroke(); }
-  // swish-and-flick arrow (bottom right)
-  c.beginPath(); c.moveTo(R - 90 * S, B - 30 * S); c.quadraticCurveTo(R - 60 * S, B, R - 35 * S, B - 25 * S); c.lineTo(R - 5 * S, B - 50 * S); c.stroke();
-  c.beginPath(); c.moveTo(R - 5 * S, B - 50 * S); c.lineTo(R - 18 * S, B - 46 * S); c.moveTo(R - 5 * S, B - 50 * S); c.lineTo(R - 8 * S, B - 37 * S); c.stroke();
-  // round glasses + scar (top, under the words)
-  const gx = L + 40 * S, gy = T + 55 * S;
-  c.beginPath(); c.arc(gx - 14 * S, gy, 11 * S, 0, 7); c.moveTo(gx + 25 * S, gy); c.arc(gx + 14 * S, gy, 11 * S, 0, 7); c.moveTo(gx - 3 * S, gy); c.lineTo(gx + 3 * S, gy); c.stroke();
-  c.beginPath(); c.moveTo(gx + 2 * S, gy - 34 * S); c.lineTo(gx - 4 * S, gy - 24 * S); c.lineTo(gx + 4 * S, gy - 24 * S); c.lineTo(gx - 2 * S, gy - 14 * S); c.stroke();
-  // little owl (top right)
-  const ox = R - 30 * S, oy = T + 62 * S;
-  c.beginPath(); c.ellipse(ox, oy, 16 * S, 21 * S, 0, 0, 7); c.stroke();
-  c.beginPath(); c.arc(ox - 6 * S, oy - 6 * S, 5 * S, 0, 7); c.moveTo(ox + 11 * S, oy - 6 * S); c.arc(ox + 6 * S, oy - 6 * S, 5 * S, 0, 7); c.stroke();
-  c.beginPath(); c.moveTo(ox - 12 * S, oy - 18 * S); c.lineTo(ox - 9 * S, oy - 26 * S); c.lineTo(ox - 4 * S, oy - 19 * S); c.moveTo(ox + 12 * S, oy - 18 * S); c.lineTo(ox + 9 * S, oy - 26 * S); c.lineTo(ox + 4 * S, oy - 19 * S); c.stroke();
-  // chalk tray with chalk pieces
+  c.font = F(600, 22 * S); c.textBaseline = 'top';
+  c.textAlign = 'right'; c.fillText('Pika pika!', R, T);
+  // lightning bolt (bottom left)
+  c.beginPath(); c.moveTo(L + 30 * S, B - 70 * S); c.lineTo(L + 8 * S, B - 30 * S); c.lineTo(L + 24 * S, B - 30 * S); c.lineTo(L + 12 * S, B); c.lineTo(L + 40 * S, B - 42 * S); c.lineTo(L + 24 * S, B - 42 * S); c.lineTo(L + 38 * S, B - 70 * S); c.closePath(); c.stroke();
+  // Poké Ball outline (bottom right)
+  const px = R - 28 * S, py = B - 28 * S, pr = 24 * S;
+  c.beginPath(); c.arc(px, py, pr, 0, 7); c.moveTo(px - pr, py); c.lineTo(px - pr * .35, py); c.moveTo(px + pr * .35, py); c.lineTo(px + pr, py); c.stroke();
+  c.beginPath(); c.arc(px, py, pr * .35, 0, 7); c.stroke();
+  // Pikachu ears + cheeks (top right, under the words)
+  const ox = R - 40 * S, oy = T + 70 * S;
+  c.beginPath(); c.arc(ox, oy, 18 * S, 0, 7); c.stroke();
+  c.beginPath(); c.moveTo(ox - 12 * S, oy - 12 * S); c.lineTo(ox - 22 * S, oy - 40 * S); c.lineTo(ox - 4 * S, oy - 17 * S);
+  c.moveTo(ox + 12 * S, oy - 12 * S); c.lineTo(ox + 22 * S, oy - 40 * S); c.lineTo(ox + 4 * S, oy - 17 * S); c.stroke();
+  c.beginPath(); c.arc(ox - 10 * S, oy + 5 * S, 4 * S, 0, 7); c.arc(ox + 10 * S, oy + 5 * S, 4 * S, 0, 7); c.fill();
   c.restore();
-  c.fillStyle = '#4a2e16'; c.fillRect(b.x0 - 20 * S, b.desk - 10 * S, b.x1 - b.x0 + 40 * S, 10 * S);
 }
 
 // ---------- draw ----------
@@ -768,10 +671,10 @@ function drawShape(z) {
   if (alpha <= 0) return;
   ctx.save(); ctx.globalAlpha = alpha;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  // wide faint band = where the wand counts
+  // wide faint band = where the hand counts
   ctx.strokeStyle = 'rgba(200,225,255,.07)'; ctx.lineWidth = tol * 1.4;
   ctx.beginPath(); pts.forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke();
-  // chalk line
+  // thin guide line
   ctx.strokeStyle = sh.fizzled ? 'rgba(160,160,170,.35)' : 'rgba(220,235,255,.28)'; ctx.lineWidth = 4 * S;
   ctx.stroke();
   // direction arrows along the part still to do
@@ -779,7 +682,7 @@ function drawShape(z) {
     const a = pts[i], b = pts[i + 1];
     arrow(a.x, a.y, b.x - a.x, b.y - a.y, 1, 'rgba(160,210,255,.55)', 3 * S);
   }
-  // the dots: chalk white -> glowing gold when lit
+  // the dots: white -> glowing yellow when lit
   for (let i = 0; i < n; i++) {
     const g = sh.glow[i], p = pts[i];
     if (g > 0.05) { ctx.fillStyle = `rgba(255,200,60,${0.28 * g})`; ctx.beginPath(); ctx.arc(p.x, p.y, 16 * S, 0, 7); ctx.fill(); }
@@ -811,13 +714,13 @@ function drawShape(z) {
     if (dist(e, pts[0]) > 40 * S) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.arc(e.x, e.y, 13 * S, 0, 7); ctx.stroke(); }
   }
   ctx.restore();
-  // hints in chalk
+  // hints at the top of the screen
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `600 ${26 * S}px "Cinzel", Georgia, serif`;
+  ctx.font = F(600, 26 * S);
   const b = z.board, hy = b.y0 + 26 * S;
   if (!sh.done && !sh.fizzled && state === 'play') {
     ctx.fillStyle = 'rgba(255,255,255,.75)';
-    if (z.next > 0 && z.lostT > LOST_TIME) { ctx.fillStyle = '#ffd84a'; ctx.fillText('Come back to the gold ✨', sh.cx, hy); }
+    if (z.next > 0 && z.lostT > LOST_TIME) { ctx.fillStyle = '#ffd84a'; ctx.fillText('Come back to the yellow dots ⚡', sh.cx, hy); }
     else if (z.next === 0) ctx.fillText('Start at the ⭐', sh.cx, hy);
     else ctx.fillText(SHAPES[sh.kind].name.replace('!', ''), sh.cx, hy);
     if (z.level.limit && z.timing) { // gentle time bar
@@ -839,12 +742,10 @@ function drawTrail(z) {
     ctx.strokeStyle = `rgba(255,250,225,${0.9 * k})`; ctx.lineWidth = 6 * S * k + 1;
     ctx.stroke();
   }
-  if (z.wand) {
-    const w = z.wand;
-    ctx.fillStyle = 'rgba(255,230,140,.25)'; ctx.beginPath(); ctx.arc(w.x, w.y, WAND_R * S * 1.7, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(now * 2.5);
-    ctx.fillStyle = '#fff6c8'; starPath(WAND_R * S, WAND_R * S * 0.45); ctx.fill();
-    ctx.lineWidth = 3 * S; ctx.strokeStyle = z.color; ctx.stroke(); ctx.restore();
+  if (z.tip) {
+    const w = z.tip;
+    ctx.fillStyle = 'rgba(255,230,140,.25)'; ctx.beginPath(); ctx.arc(w.x, w.y, TIP_R * S * 1.7, 0, 7); ctx.fill();
+    drawBolt(ctx, w.x, w.y, TIP_R * S * 3, { glow: z.color, angle: Math.sin(now * 5) * 0.25 }); // the lightning hand
   }
 }
 
@@ -852,7 +753,7 @@ function draw() {
   const n = zones.length || settings.players;
   if (bgFor !== n) buildBg(n);
   ctx.drawImage(bg, 0, 0, W, H);
-  // the camera picture, faint, so the kids can see themselves in the classroom
+  // the camera picture, faint, so the kids can see themselves in the meadow
   if (video.readyState >= 2) {
     ctx.save(); ctx.globalAlpha = 0.22; ctx.translate(W, 0); ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, W, H); ctx.restore();
@@ -868,48 +769,55 @@ function draw() {
     ctx.beginPath(); ctx.arc(p.x, p.y, (p.r || 6) * S, 0, 7); ctx.fill();
   }
   ctx.globalAlpha = 1;
+  for (const z of zones) { // Pikachu stands on the grass beside each screen and cheers
+    const b = z.board, one = zones.length === 1, size = (one ? 90 : 55) * S;
+    const x = one ? b.x0 / 2 : z.i === 0 ? b.zx0 + 50 * S : b.zx1 - 50 * S;
+    const mood = z.moodT > 0 ? z.mood : state === 'end' ? 'wow' : 'happy';
+    drawPikachu(ctx, x, H - 8 * S - size * 1.62, size, { mood, flip: z.i === 0,
+      arms: state === 'end' || (z.moodT > 0 && z.mood === 'wow') ? 'up' : 'down' });
+  }
   for (const z of zones) {
     drawTrail(z);
     const b = z.board, mid = (b.zx0 + b.zx1) / 2;
-    ctx.fillStyle = z.color; ctx.font = `800 ${62 * S}px "Cinzel Decorative", Georgia, serif`;
+    ctx.fillStyle = z.color; ctx.font = F(700, 62 * S);
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.fillText(z.score, mid + 40 * S, 8 * S);
     drawFace(z.face, mid - 50 * S, 42 * S, 34 * S, z.color);
-    ctx.font = `600 ${22 * S}px "Cinzel Decorative", Georgia, serif`; ctx.fillStyle = '#fff';
+    ctx.font = F(600, 22 * S); ctx.fillStyle = '#fff';
     ctx.fillText(z.face.name + ' · ' + z.level.name, mid, 84 * S);
   }
   if (zones.length === 2) {
-    ctx.strokeStyle = 'rgba(247,200,67,.45)'; ctx.lineWidth = 4; ctx.setLineDash([20, 16]);
+    ctx.strokeStyle = 'rgba(255,214,41,.6)'; ctx.lineWidth = 4; ctx.setLineDash([20, 16]);
     ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]);
   }
   for (const t of texts) {
     const a = clamp(t.life / 0.5);
-    ctx.globalAlpha = a; ctx.font = `800 ${(t.size || 50) * S}px "Cinzel Decorative", Georgia, serif`;
+    ctx.globalAlpha = a; ctx.font = F(700, (t.size || 50) * S);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(20,10,40,.8)'; ctx.strokeText(t.t, t.x, t.y);
+    ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(42,26,0,.85)'; ctx.strokeText(t.t, t.x, t.y);
     ctx.fillStyle = t.col; ctx.fillText(t.t, t.x, t.y);
   }
   ctx.globalAlpha = 1;
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
   if (state === 'play') {
-    ctx.font = `800 ${40 * S}px "Cinzel Decorative", Georgia, serif`;
+    ctx.font = F(700, 40 * S);
     ctx.fillStyle = timeLeft < 10 ? '#ff6b6b' : '#fff';
     ctx.fillText('⌛ ' + Math.ceil(timeLeft), W / 2, H - 34 * S);
   }
   if (state === 'count') {
     const c = Math.ceil(countdown);
-    ctx.fillStyle = 'rgba(18,10,36,.45)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(20,60,120,.45)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#fff';
-    ctx.font = `900 ${260 * S}px "Cinzel Decorative", Georgia, serif`;
+    ctx.font = F(700, 260 * S);
     ctx.fillText(c > 0 ? c : 'GO!', W / 2, H / 2);
-    ctx.font = `600 ${36 * S}px "Cinzel Decorative", Georgia, serif`;
-    ctx.fillText('Draw the spell with your wand!', W / 2, H / 2 + 170 * S);
+    ctx.font = F(600, 36 * S);
+    ctx.fillText('Draw the shape with your lightning hand!', W / 2, H / 2 + 170 * S);
   }
 }
 
 // read-only helper for automatic tests: where are the dots of each shape now?
-window.spellTest = {
+window.shapeTest = {
   get state() { return state; },
   zones: () => zones.map(z => ({ i: z.i, level: z.key, kind: z.shape?.kind, next: z.next, score: z.score, cool: z.cool,
     tol: z.level.tol * S, pts: z.shape ? z.shape.pts.map(p => ({ x: p.x, y: p.y })) : [] })),
@@ -923,6 +831,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 resize(); refreshMenu();
+drawPikachu($('#mascot').getContext('2d'), 200, 200, 110, { mood: 'happy', arms: 'up' }); // big Pikachu on the menu
 requestAnimationFrame(loop);
 setup();
 </script>

@@ -1,5 +1,5 @@
 // Camera brightness setting (remembered in this browser, separately for each game).
-// cam = how bright the camera picture is (0..1), bg = how strong the game background is over it (0..1)  [Snitch]
+// cam = how bright the camera picture is (0..1), bg = how strong the game background is over it (0..1)  [Poké Balls game]
 // over = the camera drawn again over the background, before the game items (0 = not)                   [most games]
 export const LOOKS = {
   dim: { name: 'Dim', cam: 0.5, bg: 1, over: 0 },

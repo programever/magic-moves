@@ -2,22 +2,23 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Catch the Snitch</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<title>Catch the Poké Balls</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; height: 100%; background: #120a24; overflow: hidden;
-    font-family: "Cinzel", Georgia, serif; color: #fff; }
+  html, body { margin: 0; height: 100%; background: #1a3a6a; overflow: hidden;
+    font-family: "Fredoka", sans-serif; font-weight: 600; color: #fff; }
   canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }
   video { display: none; }
   .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 22px; background: rgba(18, 10, 36, .86); text-align: center; }
+    justify-content: center; gap: 14px; background: rgba(20, 60, 120, .86); text-align: center; }
   .hidden { display: none !important; }
-  h1 { font-family: "Cinzel Decorative", Georgia, serif; font-size: 72px; margin: 0; color: #f7c843;
-    text-shadow: 0 0 25px #ffb30088; }
-  #end { background: rgba(18, 10, 36, .55); gap: 10px; }
+  #mascot { position: fixed; inset: auto auto 20px 20px; width: 220px; height: 220px; pointer-events: none; }
+  h1 { font-size: 76px; font-weight: 700; margin: 0; color: #ffd629;
+    -webkit-text-stroke: 3px #2a1a00; paint-order: stroke fill; text-shadow: 0 6px 0 #2a1a00, 0 0 30px #fff27a88; }
+  #end { background: rgba(20, 60, 120, .55); gap: 10px; }
   #end h1 { font-size: 44px; }
   #trophy { display: flex; gap: 60px; }
-  .cup { position: relative; width: 170px; filter: drop-shadow(0 0 25px #ffd700);
+  .cup { position: relative; width: 170px; filter: drop-shadow(0 0 25px #ffe14d);
     animation: shine 1.2s ease-in-out infinite alternate; }
   .cup svg { width: 170px; display: block; }
   .cupface { position: absolute; left: 50%; top: 65px; transform: translate(-50%, -50%); }
@@ -27,9 +28,9 @@
   .row span { width: 220px; text-align: right; }
   button { font: inherit; font-size: 28px; padding: 12px 28px; border-radius: 40px; border: 3px solid #fff3;
     background: #ffffff14; color: #fff; cursor: pointer; }
-  button.on { background: #f7c843; border-color: #f7c843; color: #2a1600; font-weight: 800; }
-  #start, .again { font-size: 40px; padding: 18px 60px; background: #7f0909; border-color: #f7c843;
-    color: #f7e7b0; font-weight: 800; }
+  button.on { background: #ffd629; border-color: #2a1a00; color: #2a1a00; font-weight: 700; }
+  #start, .again { font-size: 40px; padding: 18px 60px; background: #ee2b2b; border-color: #fff;
+    color: #fff; font-weight: 700; box-shadow: 0 6px 0 #8a1010; }
   .help { font-size: 22px; opacity: .8; max-width: 900px; line-height: 1.5; }
   #status { position: fixed; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 26px; }
   #result { font-size: 28px; line-height: 1.5; }
@@ -39,7 +40,8 @@
 <canvas id="c"></canvas>
 
 <div id="menu" class="overlay">
-  <h1>⚡ Catch the Snitch ⚡</h1>
+  <canvas id="mascot" width="400" height="400"></canvas>
+  <h1>⚡ Catch the Poké Balls ⚡</h1>
   <div class="row"><span>Players</span>
     <button data-players="1">1 player</button><button data-players="2">2 players</button></div>
   <div class="row" id="lvl0"><span id="lvl0name">Left player</span>
@@ -50,9 +52,9 @@
   <div class="row"><span>Camera</span>
     <button data-look="dim">Dim</button><button data-look="normal">Normal</button><button data-look="bright">Bright</button></div>
   <button id="start">Start ▶</button>
-  <div class="help">Your right hand is your magic wand ✨ Catch the Golden Snitch!<br>
-    Snitch = 1 point. &nbsp; Snitch with your face = 5 points.<br>
-    Black Bludger ball (Hard only) = minus 3. Don't touch it!<br>
+  <div class="help">Your right hand is Pikachu's lightning ⚡ Catch the Poké Balls!<br>
+    Poké Ball = 1 point. &nbsp; Golden ball with your face = 5 points.<br>
+    Grumpy rain cloud (Hard only) = minus 3. Don't touch it!<br>
     Keys: C = camera Dim/Normal/Bright, Space = start, Esc = back to menu, F = full screen, M = music on/off</div>
 </div>
 
@@ -71,6 +73,7 @@ import { video, startTracking, track as trackPoses } from '../../shared/tracking
 import { KIDS, drawKidFace, kidImg } from '../../shared/kids.js';
 import { recStart, recStop, recCancel } from '../../shared/recorder.js';
 import { LOOKS, look, getLookName, setLookName, nextLook } from '../../shared/look.js';
+import { loadVoice, pika, pikaHappy, sfx as pikaSfx, music, drawPikachu, drawPokeball, drawBolt, drawMeadow, CUP } from '../../shared/pika.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#c'), ctx = canvas.getContext('2d');
@@ -106,75 +109,11 @@ document.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { setLoo
 document.querySelectorAll('[data-players]').forEach(b => b.onclick = () => { settings.players = +b.dataset.players; refreshMenu(); });
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { settings.levels[b.dataset.side] = b.dataset.level; refreshMenu(); });
 refreshMenu();
+drawPikachu($('#mascot').getContext('2d'), 200, 200, 110, { mood: 'happy', arms: 'up' }); // big Pikachu on the menu
 
-// ---------- sound ----------
+// ---------- sound (Pikachu voice + 8-bit sounds + music: shared/pika.js) ----------
 let ac;
-function tone(type, f1, f2, dur, vol, delay = 0) {
-  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.connect(g); g.connect(ac.destination);
-  o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.start(t); o.stop(t + dur + 0.02);
-}
-function sfx(kind) {
-  if (!ac) return;
-  if (kind === 'pop') [1319, 1760, 2093].forEach((f, i) => tone('sine', f, f, 0.18, 0.22, i * 0.05));
-  if (kind === 'gold') [988, 1319, 1568, 1976, 2637].forEach((f, i) => tone('sine', f, f, 0.25, 0.25, i * 0.06));
-  if (kind === 'bad') { tone('sine', 140, 40, 0.4, 0.5); tone('sawtooth', 90, 50, 0.3, 0.15); }
-  if (kind === 'beep') tone('square', 600, 600, 0.12, 0.15);
-  if (kind === 'go') tone('square', 900, 900, 0.3, 0.15);
-  if (kind === 'end') // trumpet fanfare
-    [[523, 0, .15], [523, .18, .15], [523, .36, .15], [698, .54, .35], [880, .92, .2], [784, 1.12, .2], [1047, 1.32, .9]]
-      .forEach(([f, d, len]) => { tone('sawtooth', f, f, len, 0.12, d); tone('triangle', f, f, len, 0.25, d); });
-}
-
-// ---------- background music (made by code: a magic waltz in E minor, 3 beats per bar) ----------
-const MELODY = [76, 79, 83,  84, 83, 79,  81, 76, 72,  75, 78, 71,
-                83, 79, 76,  79, 84, 88,  84, 81, 76,  78, 75, 71];
-const ROOTS = [40, 36, 45, 47], STEP = 60 / 150;
-let musicOn = true, musicTimer = null, musicStep = 0, nextNote = 0, musicGain = null;
-const midi = m => 440 * 2 ** ((m - 69) / 12);
-function note(freq, t, dur, type, vol) {
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(musicGain);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.start(t); o.stop(t + dur + 0.02);
-}
-function playStep(i, t) {
-  const m = MELODY[i % 24], beat = i % 3, root = ROOTS[Math.floor(i / 3) % 4];
-  note(midi(m), t, 1.0, 'sine', 0.45); note(midi(m + 12), t, 0.35, 'sine', 0.15); // bell sound
-  if (beat === 0) note(midi(root), t, STEP * 2.5, 'triangle', 0.6);
-  else note(midi(root + 12 + (beat === 1 ? 7 : 12)), t, STEP * 0.8, 'triangle', 0.25);
-}
-// Real music files from Iker (shared/music/, not in git). If a file can't play, the code waltz plays instead.
-const gameSong = new Audio('../../shared/music/game.mp3'), winnerSong = new Audio('../../shared/music/winner.mp3');
-gameSong.loop = true; gameSong.volume = 0.4; winnerSong.volume = 0.7;
-let winnerTimer = null;
-function startMusic() {
-  if (!musicOn) return;
-  stopWinnerSong();
-  gameSong.currentTime = 0;
-  gameSong.play().catch(startSynth);
-}
-function stopMusic() { gameSong.pause(); stopSynth(); }
-function playWinnerSong() {
-  if (!musicOn) return;
-  winnerTimer = setTimeout(() => { winnerSong.currentTime = 0; winnerSong.play().catch(() => {}); }, 2200); // after the trumpet
-}
-function stopWinnerSong() { clearTimeout(winnerTimer); winnerSong.pause(); }
-function startSynth() {
-  if (!ac || !musicOn || musicTimer) return;
-  musicGain = ac.createGain(); musicGain.gain.value = 0.096; musicGain.connect(ac.destination);
-  musicStep = 0; nextNote = ac.currentTime + 0.05;
-  musicTimer = setInterval(() => {
-    while (nextNote < ac.currentTime + 0.12) { playStep(musicStep++, nextNote); nextNote += STEP; }
-  }, 25);
-}
-function stopSynth() {
-  if (!musicTimer) return;
-  clearInterval(musicTimer); musicTimer = null;
-  musicGain.gain.setTargetAtTime(0, ac.currentTime, 0.1);
-}
+const sfx = kind => pikaSfx(ac, kind);
 
 // ---------- camera + body tracking ----------
 let poses = [];
@@ -223,9 +162,11 @@ function spawn(z) {
 function pop(z, b) {
   const pts = b.type === 'gold' ? 5 : b.type === 'bad' ? -3 : 1;
   z.score = Math.max(0, z.score + pts);
-  sfx(b.type === 'gold' ? 'gold' : b.type === 'bad' ? 'bad' : 'pop');
+  sfx(b.type === 'gold' ? 'gold' : b.type === 'bad' ? 'bad' : 'zap');
+  if (b.type === 'gold') pika('pikachu', { force: true }); else if (b.type === 'bad') pika('sad', { force: true }); else pikaHappy();
+  z.mood = b.type === 'bad' ? 'sad' : 'wow'; z.moodT = 0.8;
   if (b.type === 'bad') z.shake = 0.4;
-  const col = b.type === 'bad' ? '#ff4d4d' : '#ffd84a';
+  const col = b.type === 'bad' ? '#8aa0b8' : '#ffe14d';
   for (let k = 0; k < 14; k++) {
     const a = rand(0, 6.28), v = rand(150, 400) * S;
     particles.push({ x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6, col });
@@ -235,9 +176,9 @@ function pop(z, b) {
 
 function startGame() {
   if (!ac) ac = new AudioContext();
-  ac.resume();
-  recStart(canvas, ac, [gameSong, winnerSong]); // record this round (see shared/recorder.js)
-  stopMusic(); startMusic();
+  ac.resume(); loadVoice(ac);
+  recStart(canvas, ac, music.songs); // record this round (see shared/recorder.js)
+  music.stop(); music.start(ac);
   makeZones(); particles = []; texts = [];
   $('#menu').classList.add('hidden'); $('#end').classList.add('hidden');
   state = 'count'; countdown = 3.99; lastBeep = 4;
@@ -246,10 +187,10 @@ let lastBeep = 4;
 
 function endGame() {
   recStop();
-  state = 'end'; stopMusic(); sfx('end'); playWinnerSong();
+  state = 'end'; music.stop(); sfx('end'); setTimeout(() => pika('yay', { force: true }), 900); music.winner(2200);
   const best = Math.max(...zones.map(z => z.score)), winners = zones.filter(z => z.score === best);
-  $('#endTitle').textContent = zones.length === 1 ? `${zones[0].face.name}, Champion Seeker!`
-    : winners.length === 2 ? 'A tie! Two champions!' : `${winners[0].face.name} wins the Quidditch Cup!`;
+  $('#endTitle').textContent = zones.length === 1 ? `${zones[0].face.name}, Pokémon Master!`
+    : winners.length === 2 ? 'A tie! Two champions!' : `${winners[0].face.name} wins the Pokémon Cup!`;
   $('#trophy').innerHTML = winners.map(z => `<div class="cup">${CUP}<div class="cupface">${faceImg(z.face, '#fff6c8')}</div></div>`).join('');
   const lines = zones.map((z, i) => {
     const who = z.face.name;
@@ -258,21 +199,10 @@ function endGame() {
   $('#result').innerHTML = lines.join('<br>');
   $('#end').classList.remove('hidden');
 }
-const CUP = `<svg viewBox="0 0 200 240"><defs><linearGradient id="gold" x1="0" x2="1">
-  <stop offset="0" stop-color="#8a5a00"/><stop offset=".35" stop-color="#fff1b0"/><stop offset=".6" stop-color="#f5c542"/>
-  <stop offset="1" stop-color="#8a5a00"/></linearGradient></defs>
-  <path d="M48 35 C5 35 5 105 62 112" fill="none" stroke="url(#gold)" stroke-width="12"/>
-  <path d="M152 35 C195 35 195 105 138 112" fill="none" stroke="url(#gold)" stroke-width="12"/>
-  <path d="M38 20 H162 C162 105 132 135 100 140 C68 135 38 105 38 20Z" fill="url(#gold)"/>
-  <rect x="90" y="138" width="20" height="38" fill="url(#gold)"/>
-  <path d="M62 176 H138 L150 202 H50Z" fill="url(#gold)"/>
-  <rect x="36" y="202" width="128" height="30" rx="5" fill="#7f0909" stroke="#f5c542" stroke-width="3"/>
-  <text x="100" y="223" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="800" font-size="17"
-    fill="#f7e7b0">⚡ CHAMPION ⚡</text></svg>`;
 const faceImg = kidImg;
 function toMenu() {
   recCancel();
-  state = 'menu'; zones = []; stopMusic(); stopWinnerSong();
+  state = 'menu'; zones = []; music.stop(); music.stopWinner();
   $('#end').classList.add('hidden'); $('#menu').classList.remove('hidden');
 }
 
@@ -284,7 +214,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') toMenu();
   if (e.code === 'KeyH') location.href = '../../';
   if (e.code === 'KeyC') { const l = nextLook(); refreshMenu(); texts.push({ x: W / 2, y: H * 0.45, t: '📷 Camera: ' + l.name, life: 1.2, col: '#fff' }); }
-  if (e.code === 'KeyM') { musicOn = !musicOn; if (musicOn && (state === 'play' || state === 'count')) startMusic(); else { stopMusic(); stopWinnerSong(); } }
+  if (e.code === 'KeyM') music.toggle();
   if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 });
 addEventListener('mousemove', e => mouse = { x: e.clientX, y: e.clientY });
@@ -295,7 +225,7 @@ function update(dt) {
   if (state === 'count') {
     countdown -= dt;
     const n = Math.ceil(countdown);
-    if (n < lastBeep) { lastBeep = n; sfx(n > 0 ? 'beep' : 'go'); }
+    if (n < lastBeep) { lastBeep = n; sfx(n > 0 ? 'beep' : 'go'); if (n <= 0) pika('go', { force: true }); }
     if (countdown <= 0) { state = 'play'; timeLeft = ROUND; }
   } else if (state === 'play') {
     timeLeft -= dt;
@@ -304,7 +234,7 @@ function update(dt) {
   if (zones.length) assignHands();
 
   for (const z of zones) {
-    z.shake = Math.max(0, z.shake - dt);
+    z.shake = Math.max(0, z.shake - dt); z.moodT = Math.max(0, (z.moodT || 0) - dt);
     if (state === 'play') {
       z.spawnT -= dt;
       if (z.spawnT <= 0) { spawn(z); z.spawnT = z.level.every * rand(0.7, 1.3); }
@@ -320,7 +250,7 @@ function update(dt) {
             const a = rand(0, Math.PI * 2), sp = rand(L.vMin, L.vMax) * S * (b.type === 'bad' ? 0.6 : 1);
             b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.dart = rand(0.5, 1.3);
           }
-          if (b.type === 'bad') for (const h of z.hands) { // Bludgers fly AWAY from the wand, never toward it
+          if (b.type === 'bad') for (const h of z.hands) { // grumpy clouds fly AWAY from the hand, never toward it
             const dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1;
             if (d < 250 * S) { const sp = Math.hypot(b.vx, b.vy); b.vx = dx / d * sp; b.vy = dy / d * sp; b.dart = 0.6; }
           }
@@ -336,13 +266,13 @@ function update(dt) {
       if (z.hands.some(h => Math.hypot(h.x - b.x, h.y - b.y) < b.r * 1.3 + HAND_R * S)) { b.dead = true; pop(z, b); }
     }
     z.bubbles = z.bubbles.filter(b => !b.dead && b.y > -b.r * 3);
-    for (const h of z.hands) // magic sparkles from the wand
+    for (const h of z.hands) // electric sparks from the hand
       particles.push({ x: h.x + rand(-10, 10) * S, y: h.y + rand(-10, 10) * S, vx: rand(-60, 60) * S, vy: rand(-60, 20) * S,
-        life: 0.5, col: Math.random() < 0.5 ? '#fff1b0' : z.color, r: rand(2, 5) });
+        life: 0.5, col: Math.random() < 0.6 ? '#fff27a' : z.color, r: rand(2, 5) });
   }
   if (state === 'end' && Math.random() < 0.6) // golden confetti for the champion
     particles.push({ x: rand(0, W), y: -10, vx: rand(-40, 40) * S, vy: rand(50, 150) * S, life: 3,
-      col: ['#f7c843', '#fff1b0', '#ff6b5b', '#ffffff'][Math.floor(rand(0, 4))], r: rand(3, 7), g: 20 });
+      col: ['#ffd629', '#fff27a', '#ee2b2b', '#ffffff'][Math.floor(rand(0, 4))], r: rand(3, 7), g: 20 });
   for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g ?? 500) * S * dt; p.life -= dt; }
   particles = particles.filter(p => p.life > 0);
   for (const t of texts) { t.y -= 80 * S * dt; t.life -= dt; }
@@ -350,113 +280,59 @@ function update(dt) {
 }
 
 // ---------- draw ----------
-function drawSnitch(b) {
+function drawItem(b) {
   const r = b.r;
-  ctx.save(); ctx.translate(b.x, b.y);
-  if (b.type === 'bad') { // Bludger: heavy black iron ball with angry red eyes
-    const g = ctx.createRadialGradient(-r * .35, -r * .35, r * .1, 0, 0, r);
-    g.addColorStop(0, '#8a8a8a'); g.addColorStop(.5, '#3a3a3a'); g.addColorStop(1, '#111');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#000a'; ctx.lineWidth = 3 * S;
-    ctx.beginPath(); ctx.ellipse(0, 0, r, r * .35, 0, 0, 7); ctx.stroke();
-    ctx.fillStyle = '#ff3b3b'; ctx.shadowColor = '#f00'; ctx.shadowBlur = 15 * S;
-    for (const ex of [-.3, .3]) { ctx.beginPath(); ctx.arc(ex * r, -r * .15, r * .1, 0, 7); ctx.fill(); }
+  if (b.type === 'bad') { // grumpy grey rain cloud
+    ctx.save(); ctx.translate(b.x, b.y);
+    ctx.fillStyle = '#5d6b7a'; ctx.beginPath();
+    ctx.arc(-r * .5, r * .1, r * .6, 0, 7); ctx.arc(r * .1, -r * .25, r * .75, 0, 7); ctx.arc(r * .65, r * .15, r * .55, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; for (const ex of [-.25, .3]) { ctx.beginPath(); ctx.arc(ex * r, 0, r * .16, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#222'; for (const ex of [-.25, .3]) { ctx.beginPath(); ctx.arc(ex * r, r * .04, r * .08, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 3 * S;
+    ctx.beginPath(); ctx.moveTo(-r * .45, -r * .25); ctx.lineTo(-r * .1, -r * .12); ctx.moveTo(r * .5, -r * .25); ctx.lineTo(r * .15, -r * .12); ctx.stroke();
+    ctx.strokeStyle = '#7fc8ff'; const dy = (b.wob * 3) % (r * .6);
+    for (const dx of [-.4, 0, .4]) { ctx.beginPath(); ctx.moveTo(dx * r, r * .6 + dy); ctx.lineTo(dx * r - 4 * S, r * .85 + dy); ctx.stroke(); }
     ctx.restore(); return;
   }
-  // wings
-  const flap = 0.3 + 0.7 * Math.abs(Math.sin(b.wob));
-  for (const side of [-1, 1]) {
-    ctx.save(); ctx.scale(side, 1);
-    ctx.beginPath(); ctx.moveTo(r * .7, -r * .1);
-    ctx.quadraticCurveTo(r * 1.4, -r * 1.5 * flap, r * 2.4, -r * 1.0 * flap);
-    ctx.quadraticCurveTo(r * 1.7, -r * .1, r * .7, r * .25); ctx.closePath();
-    ctx.fillStyle = 'rgba(248,244,230,.93)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(170,150,100,.9)'; ctx.lineWidth = 1.5 * S; ctx.stroke();
-    ctx.beginPath();
-    for (let k = 1; k <= 3; k++) { ctx.moveTo(r * .8, 0); ctx.lineTo(r * (1.1 + k * .4), -r * (.3 + k * .22) * flap); }
-    ctx.stroke(); ctx.restore();
+  if (b.type === 'gold') { // golden ball with the kid's face
+    drawPokeball(ctx, b.x, b.y, r, { color: '#ffc800', glow: '#ffe14d', spin: Math.sin(b.wob * .1) * .3 });
+    drawFace(b.face, b.x, b.y, r * .62, '#fff6c8');
+    return;
   }
-  // golden ball
-  ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 25 * S;
-  const g = ctx.createRadialGradient(-r * .35, -r * .35, r * .1, 0, 0, r);
-  g.addColorStop(0, '#fff6c8'); g.addColorStop(.45, '#f7c843'); g.addColorStop(1, '#a86f00');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
-  ctx.shadowBlur = 0;
-  if (b.type === 'gold') drawFace(b.face, 0, 0, r * .8, '#fff6c8');
-  else {
-    ctx.strokeStyle = 'rgba(130,85,0,.7)'; ctx.lineWidth = 2 * S;
-    ctx.beginPath(); ctx.moveTo(0, -r); ctx.bezierCurveTo(r * .45, -r * .3, -r * .45, r * .3, 0, r); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, r * .62, -2.5, -.65); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, r * .62, .65, 2.5); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-const stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random() * 0.75, r: rand(0.6, 2.2), p: rand(0, 6.28) }));
-// castle towers: x, height, width (parts of the screen); the middle stays open so kids can see themselves
-const TOWERS = [[.04, .2, .05], [.11, .3, .04], [.19, .16, .06], [.28, .24, .035], [.68, .22, .04], [.76, .33, .05], [.85, .17, .06], [.94, .26, .04]];
-function drawSky() {
-  const t = performance.now() / 1000, k = look().bg; // k = background strength (camera setting)
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, `rgba(8,5,35,${.88 * k})`); sky.addColorStop(.6, `rgba(35,15,70,${.5 * k})`); sky.addColorStop(1, `rgba(20,10,30,${.35 * k})`);
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#fff';
-  for (const st of stars) {
-    ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + st.p));
-    ctx.beginPath(); ctx.arc(st.x * W, st.y * H, st.r * S, 0, 7); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  ctx.save(); ctx.shadowColor = '#fff8dc'; ctx.shadowBlur = 50 * S; ctx.fillStyle = '#fff8dc';
-  ctx.beginPath(); ctx.arc(W * .5, 90 * S, 40 * S, 0, 7); ctx.fill(); ctx.restore();
-  ctx.fillStyle = `rgba(8,4,20,${.65 * (0.4 + 0.6 * k)})`; // castle stays a little visible
-  ctx.fillRect(0, H * .93, W, H * .07);
-  for (const [fx, fh, fw] of TOWERS) {
-    const x = fx * W, w = fw * W, h = fh * H;
-    ctx.fillRect(x - w / 2, H - h, w, h);
-    ctx.beginPath(); ctx.moveTo(x - w * .65, H - h); ctx.lineTo(x, H - h - w * 1.6); ctx.lineTo(x + w * .65, H - h); ctx.fill();
-  }
-  ctx.fillStyle = 'rgba(255,200,90,.7)';
-  for (const [fx, fh] of TOWERS) ctx.fillRect(fx * W - 4 * S, H - fh * H * .7, 8 * S, 14 * S);
-}
-function starPath(R, r) {
-  ctx.beginPath();
-  for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r : R; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-  ctx.closePath();
+  drawPokeball(ctx, b.x, b.y, r, { spin: Math.sin(b.wob * .1) * .4 });
 }
 
 function draw() {
-  // camera picture, mirrored, under a night sky
-  ctx.fillStyle = '#120a24'; ctx.fillRect(0, 0, W, H);
+  // camera picture, mirrored, under a sunny sky
+  ctx.fillStyle = '#1a3a6a'; ctx.fillRect(0, 0, W, H);
   if (video.readyState >= 2) {
     ctx.save(); ctx.globalAlpha = look().cam; ctx.translate(W, 0); ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, W, H); ctx.restore();
   }
-  drawSky();
+  drawMeadow(ctx, W, H, look().bg);
 
   for (const z of zones) {
     const [x0, x1] = zoneX(z);
     ctx.save();
     if (z.shake > 0) ctx.translate(Math.sin(z.shake * 80) * 12 * S, 0);
     if (z.shake > 0) { ctx.fillStyle = `rgba(255,0,0,${z.shake * .5})`; ctx.fillRect(x0, 0, x1 - x0, H); }
-    z.bubbles.forEach(b => { b.face = z.face; drawSnitch(b); });
-    // right hand = a glowing star at the wand tip
-    for (const h of z.hands) {
-      ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(performance.now() / 400);
-      ctx.shadowColor = z.color; ctx.shadowBlur = 30 * S; ctx.fillStyle = '#fff6c8';
-      starPath(HAND_R * S, HAND_R * S * .45); ctx.fill();
-      ctx.lineWidth = 3 * S; ctx.strokeStyle = z.color; ctx.stroke(); ctx.restore();
-    }
+    z.bubbles.forEach(b => { b.face = z.face; drawItem(b); });
+    // Pikachu cheers in the bottom corner of each half
+    drawPikachu(ctx, z.i === 0 ? x0 + 90 * S : x1 - 90 * S, H - 170 * S, 80 * S, { mood: z.moodT > 0 ? z.mood : 'happy',
+      flip: z.i === 1, arms: state === 'end' || (z.moodT > 0 && z.mood === 'wow') ? 'up' : 'down' });
+    // right hand = a glowing lightning bolt
+    for (const h of z.hands) drawBolt(ctx, h.x, h.y, HAND_R * S * 2.6, { glow: z.color, angle: Math.sin(performance.now() / 200) * .25 });
     ctx.restore();
     // score
-    ctx.fillStyle = z.color; ctx.font = `800 ${70 * S}px "Cinzel Decorative", Georgia, serif`;
+    ctx.fillStyle = z.color; ctx.font = `700 ${70 * S}px Fredoka, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.fillText(z.score, (x0 + x1) / 2 + 40 * S, 18 * S);
     drawFace(z.face, (x0 + x1) / 2 - 50 * S, 55 * S, 42 * S, z.color);
-    ctx.font = `600 ${24 * S}px "Cinzel Decorative", Georgia, serif`; ctx.fillStyle = '#fff';
+    ctx.font = `600 ${24 * S}px Fredoka, sans-serif`; ctx.fillStyle = '#fff';
     ctx.fillText(z.face.name + ' · ' + z.level.name, (x0 + x1) / 2, 100 * S);
   }
   if (zones.length === 2) {
-    ctx.strokeStyle = 'rgba(247,200,67,.45)'; ctx.lineWidth = 4; ctx.setLineDash([20, 16]);
+    ctx.strokeStyle = 'rgba(255,214,41,.6)'; ctx.lineWidth = 4; ctx.setLineDash([20, 16]);
     ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]);
   }
 
@@ -467,23 +343,23 @@ function draw() {
   ctx.globalAlpha = 1;
   for (const t of texts) {
     ctx.globalAlpha = Math.max(0, t.life / 0.8); ctx.fillStyle = t.col;
-    ctx.font = `800 ${50 * S}px "Cinzel Decorative", Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${50 * S}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(t.t, t.x, t.y);
   }
   ctx.globalAlpha = 1;
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
   if (state === 'play') {
-    ctx.font = `800 ${44 * S}px "Cinzel Decorative", Georgia, serif`;
+    ctx.font = `700 ${44 * S}px Fredoka, sans-serif`;
     ctx.fillStyle = timeLeft < 10 ? '#ff6b6b' : '#fff';
     ctx.fillText('⌛ ' + Math.ceil(timeLeft), W / 2, H - 40 * S);
   }
   if (state === 'count') {
     const n = Math.ceil(countdown);
-    ctx.font = `900 ${260 * S}px "Cinzel Decorative", Georgia, serif`;
+    ctx.font = `700 ${260 * S}px Fredoka, sans-serif`;
     ctx.fillText(n > 0 ? n : 'GO!', W / 2, H / 2);
-    ctx.font = `600 ${36 * S}px "Cinzel Decorative", Georgia, serif`;
-    ctx.fillText(zones.length === 2 ? 'Catch the Golden Snitch!' : 'Get ready, Seeker!', W / 2, H / 2 + 170 * S);
+    ctx.font = `600 ${36 * S}px Fredoka, sans-serif`;
+    ctx.fillText(zones.length === 2 ? 'Catch the Poké Balls!' : 'Get ready, Trainer!', W / 2, H / 2 + 170 * S);
   }
 }
 
